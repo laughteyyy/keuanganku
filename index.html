@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DompetKu — Expense Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{--bg:#0d0f14;--surface:#161920;--surface2:#1e2229;--surface3:#252b35;--border:#2e3440;--accent:#f5c842;--accent2:#e8a020;--green:#3dd68c;--red:#ff5c5c;--blue:#5b9cf6;--text:#eef0f5;--text2:#8b90a0;--text3:#555c6e;--fd:'Syne',sans-serif;--fb:'DM Sans',sans-serif;--r:16px;--rs:10px;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{font-family:var(--fb);background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
+
+/* LOADING */
+#app-loading{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;z-index:9999;flex-direction:column;gap:14px;}
+.spinner{width:40px;height:40px;border:3px solid var(--surface3);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg)}}
+#app-loading p{color:var(--text2);font-size:14px;}
+
+/* AUTH */
+#auth-screen{display:none;align-items:center;justify-content:center;min-height:100vh;background:var(--bg);}
+.auth-card{background:var(--surface);border:1px solid var(--border);border-radius:24px;padding:48px 40px;width:100%;max-width:420px;text-align:center;}
+.auth-logo{font-family:var(--fd);font-size:36px;font-weight:800;color:var(--accent);margin-bottom:6px;}
+.auth-logo span{color:var(--text);}
+.auth-tagline{color:var(--text2);font-size:15px;margin-bottom:32px;}
+.auth-feats{display:flex;flex-direction:column;gap:10px;margin-bottom:28px;text-align:left;}
+.auth-feat{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--text2);}
+.btn-google{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;padding:14px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--rs);cursor:pointer;font-family:var(--fb);font-size:15px;font-weight:500;color:var(--text);transition:all .18s;}
+.btn-google:hover{background:var(--surface3);border-color:var(--accent);transform:translateY(-1px);}
+.btn-google img{width:20px;height:20px;}
+#auth-err{color:var(--red);font-size:13px;margin-top:10px;display:none;}
+
+/* APP */
+#app-shell{display:none;}
+.app-shell{display:grid;grid-template-columns:260px 1fr;grid-template-rows:auto 1fr;min-height:100vh;}
+
+/* SIDEBAR */
+.sidebar{grid-row:1/-1;background:var(--surface);border-right:1px solid var(--border);padding:24px 18px;display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100vh;overflow-y:auto;}
+.logo{font-family:var(--fd);font-size:22px;font-weight:800;color:var(--accent);padding:4px 12px 14px;display:flex;align-items:center;gap:10px;}
+.logo span{color:var(--text);}
+.user-chip{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--surface2);border-radius:var(--rs);margin-bottom:10px;border:1px solid var(--border);}
+.user-avatar{width:32px;height:32px;border-radius:50%;object-fit:cover;flex-shrink:0;background:var(--surface3);}
+.user-info{flex:1;min-width:0;}
+.user-name{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.user-email{font-size:11px;color:var(--text3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.nav-sec{font-size:10px;font-weight:600;letter-spacing:1.5px;color:var(--text3);text-transform:uppercase;padding:10px 12px 4px;}
+.nav-item{display:flex;align-items:center;gap:12px;padding:11px 14px;border-radius:var(--rs);cursor:pointer;font-size:14.5px;color:var(--text2);transition:all .18s;border:1px solid transparent;}
+.nav-item:hover{background:var(--surface2);color:var(--text);}
+.nav-item.active{background:rgba(245,200,66,.1);color:var(--accent);border-color:rgba(245,200,66,.2);font-weight:500;}
+.nav-icon{font-size:18px;width:22px;text-align:center;}
+.sidebar-bot{margin-top:auto;padding-top:14px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:8px;}
+.sync-ok{font-size:11px;color:var(--green);text-align:center;}
+.sync-ing{font-size:11px;color:var(--accent);text-align:center;}
+.btn-out{display:flex;align-items:center;justify-content:center;gap:8px;padding:9px;background:none;border:1px solid var(--border);border-radius:var(--rs);color:var(--text3);font-family:var(--fb);font-size:13px;cursor:pointer;transition:all .18s;}
+.btn-out:hover{border-color:var(--red);color:var(--red);background:rgba(255,92,92,.08);}
+
+/* TOPBAR */
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:16px 32px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;}
+.topbar-title{font-family:var(--fd);font-size:18px;font-weight:700;}
+
+/* BTNS */
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 18px;border-radius:var(--rs);border:none;cursor:pointer;font-family:var(--fb);font-size:14px;font-weight:500;transition:all .18s;}
+.btn-p{background:var(--accent);color:#1a1500;}.btn-p:hover{background:var(--accent2);transform:translateY(-1px);}
+.btn-g{background:var(--surface2);color:var(--text2);border:1px solid var(--border);}.btn-g:hover{background:var(--surface3);color:var(--text);}
+
+/* MAIN */
+.main{padding:28px 32px;overflow-y:auto;}
+.page{display:none;animation:fadeIn .25s ease;}.page.active{display:block;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* STATS */
+.stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:24px;}
+.stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:20px 22px;position:relative;overflow:hidden;transition:transform .2s;}
+.stat-card:hover{transform:translateY(-2px);}
+.stat-card::before{content:'';position:absolute;top:0;right:0;width:80px;height:80px;border-radius:50%;opacity:.06;transform:translate(20px,-20px);}
+.sc-inc::before{background:var(--green)}.sc-exp::before{background:var(--red)}.sc-bal::before{background:var(--accent)}
+.stat-lbl{font-size:12px;font-weight:500;letter-spacing:.5px;color:var(--text2);text-transform:uppercase;margin-bottom:8px;}
+.stat-val{font-family:var(--fd);font-size:26px;font-weight:700;margin-bottom:4px;}
+.sc-inc .stat-val{color:var(--green)}.sc-exp .stat-val{color:var(--red)}.sc-bal .stat-val{color:var(--accent)}
+.stat-sub{font-size:12px;color:var(--text3);}
+.stat-ico{font-size:28px;position:absolute;top:18px;right:20px;opacity:.5;}
+
+/* CHARTS */
+.chart-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:24px;}
+.chart-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:20px;}
+.chart-title{font-family:var(--fd);font-size:15px;font-weight:600;margin-bottom:16px;}
+.chart-wrap{position:relative;height:220px;}
+
+/* SEC */
+.sec-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+.sec-title{font-family:var(--fd);font-size:16px;font-weight:700;}
+
+/* TX */
+.tx-list{display:flex;flex-direction:column;gap:8px;}
+.tx-item{display:flex;align-items:center;gap:14px;background:var(--surface);border:1px solid var(--border);border-radius:var(--rs);padding:13px 16px;transition:all .18s;}
+.tx-item:hover{border-color:var(--surface3);background:var(--surface2);}
+.tx-ico{width:42px;height:42px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0;}
+.tx-info{flex:1;min-width:0;}
+.tx-name{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.tx-meta{font-size:12px;color:var(--text2);margin-top:2px;}
+.tx-amt{font-family:var(--fd);font-size:15px;font-weight:700;white-space:nowrap;}
+.tx-amt.income{color:var(--green)}.tx-amt.expense{color:var(--red)}
+.tx-del{background:none;border:none;cursor:pointer;color:var(--text3);font-size:16px;padding:4px 6px;border-radius:6px;transition:all .15s;}
+.tx-del:hover{color:var(--red);background:rgba(255,92,92,.1);}
+
+/* MODAL */
+.modal-ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(4px);z-index:1000;align-items:center;justify-content:center;}
+.modal-ov.open{display:flex;}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:28px;width:100%;max-width:460px;animation:slideUp .25s ease;}
+@keyframes slideUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+.modal-title{font-family:var(--fd);font-size:20px;font-weight:700;margin-bottom:22px;}
+.type-tog{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:20px;background:var(--surface2);border-radius:var(--rs);padding:5px;}
+.type-btn{padding:10px;border:none;border-radius:7px;cursor:pointer;font-family:var(--fb);font-size:14px;font-weight:500;color:var(--text2);background:transparent;transition:all .18s;}
+.type-btn.act-inc{background:var(--green);color:#0a2016;}
+.type-btn.act-exp{background:var(--red);color:#fff;}
+.fg{margin-bottom:16px;}
+.flbl{font-size:12px;font-weight:500;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:7px;display:block;}
+.fi{width:100%;background:var(--surface2);border:1px solid var(--border);border-radius:var(--rs);padding:12px 14px;color:var(--text);font-family:var(--fb);font-size:15px;transition:border-color .18s;outline:none;}
+.fi:focus{border-color:var(--accent);}.fi::placeholder{color:var(--text3);}
+select.fi{cursor:pointer;}option{background:var(--surface2);}
+.modal-ft{display:flex;gap:10px;margin-top:22px;justify-content:flex-end;}
+
+/* BUDGET */
+.budget-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px;margin-bottom:24px;}
+.bcard{background:var(--surface);border:1px solid var(--border);border-radius:var(--r);padding:18px 20px;}
+.btop{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.bcat{display:flex;align-items:center;gap:10px;font-weight:500;font-size:15px;}
+.bamts{display:flex;justify-content:space-between;font-size:13px;color:var(--text2);margin-bottom:8px;margin-top:4px;}
+.bbg{background:var(--surface3);border-radius:99px;height:7px;overflow:hidden;}
+.bfill{height:100%;border-radius:99px;transition:width .5s ease;}
+.bpct{font-size:12px;color:var(--text3);text-align:right;margin-top:4px;}
+
+/* REPORT */
+.rpt-ctrl{display:flex;gap:10px;margin-bottom:20px;}
+.period-btn{padding:8px 16px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text2);font-family:var(--fb);font-size:13px;cursor:pointer;transition:all .15s;}
+.period-btn.active{background:var(--accent);color:#1a1500;border-color:var(--accent);font-weight:600;}
+.rpt-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px;}
+
+/* EMPTY */
+.empty{text-align:center;padding:48px 20px;color:var(--text3);}
+.empty .ei{font-size:48px;margin-bottom:12px;}
+.empty p{font-size:14px;}
+
+/* TOAST */
+.toast{position:fixed;bottom:28px;right:28px;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:14px 20px;font-size:14px;font-weight:500;display:flex;align-items:center;gap:10px;z-index:9999;transform:translateY(80px);opacity:0;transition:all .3s cubic-bezier(.34,1.56,.64,1);max-width:320px;}
+.toast.show{transform:translateY(0);opacity:1;}
+.toast.suc{border-left:3px solid var(--green);}
+.toast.err{border-left:3px solid var(--red);}
+
+/* MISC */
+::-webkit-scrollbar{width:5px;}::-webkit-scrollbar-track{background:transparent;}::-webkit-scrollbar-thumb{background:var(--surface3);border-radius:99px;}
+.filter-bar{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;}
+.mnav{display:flex;align-items:center;gap:12px;margin-bottom:20px;}
+.mnav-btn{background:var(--surface2);border:1px solid var(--border);color:var(--text);border-radius:8px;padding:6px 12px;cursor:pointer;font-size:16px;}
+.mnav-btn:hover{background:var(--surface3);}
+.mlbl{font-family:var(--fd);font-size:18px;font-weight:700;min-width:180px;text-align:center;}
+.txdg{margin-bottom:16px;}
+.txdlbl{font-size:12px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:1px;margin-bottom:8px;padding:0 4px;}
+@media(max-width:900px){.app-shell{grid-template-columns:1fr;}.sidebar{display:none;}.stat-grid{grid-template-columns:1fr 1fr;}.chart-grid{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+
+<!-- LOADING -->
+<div id="app-loading"><div class="spinner"></div><p>Memuat DompetKu...</p></div>
+
+<!-- AUTH -->
+<div id="auth-screen" style="display:none;flex">
+  <div class="auth-card">
+    <div class="auth-logo">💰 <span>Dompet<b style="color:var(--accent)">Ku</b></span></div>
+    <div class="auth-tagline">Catat keuanganmu. Capai tujuanmu.</div>
+    <div class="auth-feats">
+      <div class="auth-feat"><span>☁️</span><span>Data cloud — sync otomatis di semua device</span></div>
+      <div class="auth-feat"><span>📊</span><span>Dashboard & laporan keuangan lengkap</span></div>
+      <div class="auth-feat"><span>🎯</span><span>Budget per kategori & alert notif</span></div>
+      <div class="auth-feat"><span>🔒</span><span>Login aman dengan akun Google</span></div>
+    </div>
+    <button class="btn-google" onclick="loginGoogle()">
+      <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg" alt="G">
+      Masuk dengan Google
+    </button>
+    <div id="auth-err"></div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app-shell">
+<div class="app-shell">
+  <nav class="sidebar">
+    <div class="logo">💰 <span>Dompet<b style="color:var(--accent)">Ku</b></span></div>
+    <div class="user-chip">
+      <img class="user-avatar" id="uavatar" src="" alt="">
+      <div class="user-info"><div class="user-name" id="uname">—</div><div class="user-email" id="uemail">—</div></div>
+    </div>
+    <div class="nav-sec">Menu</div>
+    <div class="nav-item active" onclick="goTo('dashboard',this)"><span class="nav-icon">🏠</span> Beranda</div>
+    <div class="nav-item" onclick="goTo('transactions',this)"><span class="nav-icon">💳</span> Transaksi</div>
+    <div class="nav-item" onclick="goTo('budget',this)"><span class="nav-icon">🎯</span> Budget</div>
+    <div class="nav-item" onclick="goTo('report',this)"><span class="nav-icon">📊</span> Laporan</div>
+    <div class="nav-sec">Lainnya</div>
+    <div class="nav-item" onclick="goTo('categories',this)"><span class="nav-icon">🏷️</span> Kategori</div>
+    <div class="sidebar-bot">
+      <div id="sync-lbl" class="sync-ok">✓ Tersinkronisasi</div>
+      <button class="btn-out" onclick="logoutUser()">🚪 Keluar</button>
+    </div>
+  </nav>
+
+  <header class="topbar">
+    <div class="topbar-title" id="topbar-title">Beranda</div>
+    <button class="btn btn-p" onclick="openModal()">＋ Tambah Transaksi</button>
+  </header>
+
+  <main class="main">
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-dashboard">
+      <div class="mnav">
+        <button class="mnav-btn" onclick="changeMonth(-1)">‹</button>
+        <div class="mlbl" id="dash-mlbl"></div>
+        <button class="mnav-btn" onclick="changeMonth(1)">›</button>
+      </div>
+      <div class="stat-grid">
+        <div class="stat-card sc-inc"><div class="stat-ico">📈</div><div class="stat-lbl">Pemasukan</div><div class="stat-val" id="si">Rp0</div><div class="stat-sub" id="sic">0 transaksi</div></div>
+        <div class="stat-card sc-exp"><div class="stat-ico">📉</div><div class="stat-lbl">Pengeluaran</div><div class="stat-val" id="se">Rp0</div><div class="stat-sub" id="sec">0 transaksi</div></div>
+        <div class="stat-card sc-bal"><div class="stat-ico">💎</div><div class="stat-lbl">Saldo Bersih</div><div class="stat-val" id="sb">Rp0</div><div class="stat-sub" id="sbs">Bulan ini</div></div>
+      </div>
+      <div class="chart-grid">
+        <div class="chart-card"><div class="chart-title">Pengeluaran per Kategori</div><div class="chart-wrap"><canvas id="cpie"></canvas></div></div>
+        <div class="chart-card"><div class="chart-title">Tren 6 Bulan</div><div class="chart-wrap"><canvas id="ctrend"></canvas></div></div>
+      </div>
+      <div>
+        <div class="sec-hdr"><div class="sec-title">Transaksi Terbaru</div><button class="btn btn-g" style="padding:8px 14px;font-size:13px" onclick="goTo('transactions',document.querySelectorAll('.nav-item')[1])">Lihat semua</button></div>
+        <div class="tx-list" id="recent-list"></div>
+      </div>
+    </div>
+
+    <!-- TRANSACTIONS -->
+    <div class="page" id="page-transactions">
+      <div class="filter-bar">
+        <select class="fi" style="width:auto;padding:9px 12px;font-size:13px" id="ft"><option value="">Semua Tipe</option><option value="income">Pemasukan</option><option value="expense">Pengeluaran</option></select>
+        <select class="fi" style="width:auto;padding:9px 12px;font-size:13px" id="fc"><option value="">Semua Kategori</option></select>
+        <input type="month" class="fi" style="width:auto;padding:9px 12px;font-size:13px" id="fm">
+        <input type="text" class="fi" style="flex:1;padding:9px 12px;font-size:13px" id="fs" placeholder="🔍  Cari transaksi...">
+      </div>
+      <div id="txgl"></div>
+    </div>
+
+    <!-- BUDGET -->
+    <div class="page" id="page-budget">
+      <div class="sec-hdr" style="margin-bottom:20px"><div class="sec-title">Budget Bulan Ini</div><button class="btn btn-p" onclick="openBudgetModal()">＋ Set Budget</button></div>
+      <div class="budget-grid" id="bgrid"></div>
+      <div class="empty" id="bempty" style="display:none"><div class="ei">🎯</div><p>Belum ada budget. Klik "+ Set Budget".</p></div>
+    </div>
+
+    <!-- REPORT -->
+    <div class="page" id="page-report">
+      <div class="rpt-ctrl" id="rctrl"></div>
+      <div class="rpt-sum" id="rsum"></div>
+      <div class="chart-grid" style="margin-bottom:20px"><div class="chart-card" style="grid-column:1/-1"><div class="chart-title">Pengeluaran per Kategori</div><div class="chart-wrap" style="height:280px"><canvas id="crbar"></canvas></div></div></div>
+      <div><div class="sec-title" style="margin-bottom:14px">Detail Transaksi</div><div id="rtxl"></div></div>
+    </div>
+
+    <!-- CATEGORIES -->
+    <div class="page" id="page-categories">
+      <div class="sec-hdr" style="margin-bottom:20px"><div class="sec-title">Kelola Kategori</div><button class="btn btn-p" onclick="openCatModal()">＋ Tambah Kategori</button></div>
+      <div id="catgrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px"></div>
+    </div>
+  </main>
+</div>
+</div>
+
+<!-- TX MODAL -->
+<div class="modal-ov" id="txm">
+  <div class="modal">
+    <div class="modal-title">Tambah Transaksi</div>
+    <div class="type-tog">
+      <button class="type-btn act-exp" id="bexp" onclick="setType('expense')">📉 Pengeluaran</button>
+      <button class="type-btn" id="binc" onclick="setType('income')">📈 Pemasukan</button>
+    </div>
+    <div class="fg"><label class="flbl">Nominal (Rp)</label><input type="number" class="fi" id="txamt" placeholder="50000" min="0"></div>
+    <div class="fg"><label class="flbl">Kategori</label><select class="fi" id="txcat"></select></div>
+    <div class="fg"><label class="flbl">Deskripsi</label><input type="text" class="fi" id="txnote" placeholder="Makan siang, bayar listrik..."></div>
+    <div class="fg"><label class="flbl">Tanggal</label><input type="date" class="fi" id="txdate"></div>
+    <div class="modal-ft"><button class="btn btn-g" onclick="closeModal()">Batal</button><button class="btn btn-p" onclick="saveTx()">Simpan</button></div>
+  </div>
+</div>
+
+<!-- BUDGET MODAL -->
+<div class="modal-ov" id="budm">
+  <div class="modal">
+    <div class="modal-title">Set Budget</div>
+    <div class="fg"><label class="flbl">Kategori</label><select class="fi" id="bcat"></select></div>
+    <div class="fg"><label class="flbl">Budget per Bulan (Rp)</label><input type="number" class="fi" id="
